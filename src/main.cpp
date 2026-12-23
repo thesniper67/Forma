@@ -2501,7 +2501,7 @@ bool IsEmulatorDllFile(const fs::path& dllPath)
     std::ifstream in(dllPath, std::ios::binary);
     if (in)
     {
-        const std::string marker = "RobloxPlayerBeta Emulator Status";
+        const std::string marker = "Forma Emulator Status";
         std::string window;
         std::vector<char> buffer(1u << 20);
         while (in)
