@@ -6189,7 +6189,7 @@
             '<div class="home-recent-grid">' + recentHtml + '</div>' +
 
             '<div class="home-sec-head home-sec-gap"><span class="home-sec-title">Changelog</span>' +
-              '<button class="home-sec-link" data-haction="releases">All releases <span class="home-arrow">›</span></button></div>' +
+              '<div class="home-recent-head-actions"><button class="home-sec-link" data-haction="website">Website <span class="home-arrow">›</span></button><button class="home-sec-link" data-haction="releases">All releases <span class="home-arrow">›</span></button></div></div>' +
             '<div class="home-changelog-grid">' + changelogHtml + '</div>' +
           '</div>' +
 
@@ -6307,6 +6307,10 @@
         const url = 'https://github.com/thesniper67/Forma-Module/releases';
         if (host) post({ type: 'browser:open', url });
         else toast('Releases', 'github.com/thesniper67/Forma-Module/releases');
+      } else if (act === 'website') {
+        const url = 'https://github.com/thesniper67/Forma';
+        if (host) post({ type: 'browser:open', url });
+        else window.open(url, '_blank', 'noopener');
       }
     });
     root.addEventListener('keydown', (e) => {
