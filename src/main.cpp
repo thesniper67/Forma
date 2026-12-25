@@ -470,7 +470,7 @@ bool FindBridgeRegistration(json& out)
 
 bool EmulatorReadyForAttach();
 
-bool BridgeRequest(const std::string& method, const json& params, json& result, std::string& error)
+static bool BridgeRequestOnce(const std::string& method, const json& params, json& result, std::string& error)
 {
     if (!EmulatorReadyForAttach())
     {
@@ -564,6 +564,20 @@ bool BridgeRequest(const std::string& method, const json& params, json& result, 
     result = parsed.contains("result") ? parsed["result"] : json::object();
     return true;
 }
+
+bool BridgeRequest(const std::string& method, const json& params, json& result, std::string& error)
+{
+    if (BridgeRequestOnce(method, params, result, error))
+        return true;
+    // The module may have rebound to a different port since the last call;
+    // re-read the registration files and try once more against the fresh one.
+    json reg;
+    if (!FindBridgeRegistration(reg))
+        return false;
+    error.clear();
+    return BridgeRequestOnce(method, params, result, error);
+}
+
 
 bool SafeFileName(const std::string& name, std::wstring& out)
 {

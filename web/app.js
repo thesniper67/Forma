@@ -6219,6 +6219,7 @@
                 '<div class="home-acc-row"><span class="home-acc-k">Module</span><span class="home-acc-v"><span class="home-status-pill ' + (bridgeOnline ? 'on' : 'off') + '"><span class="dot ' + (bridgeOnline ? 'green' : 'muted') + '"></span>' + (bridgeOnline ? 'Active' : 'Offline') + '</span></span></div>' +
                 '<div class="home-acc-row"><span class="home-acc-k">Module update</span><span class="home-acc-v"><span class="home-update-status">' + esc(state.updateStatus || 'Up to date') + '</span>' +
                   (updateAvail && !updateBusy ? '<button class="home-mini-btn primary" data-haction="install-update">' + si('plug', 'si-12') + '<span>Install</span></button>' : '') +
+                  '<button class="home-mini-btn" data-haction="repair-module">' + si('plug', 'si-12') + '<span>Repair module</span></button>' +
                   '<button class="home-mini-btn" data-haction="check-update"' + (checkingUpdate ? ' disabled' : '') + '>' + si('refresh', 'si-12') + '<span>Check</span></button></span></div>' +
                 (modProgressBusy ? '<div class="home-acc-row home-acc-note" data-progress-scope="module"><div class="home-progress-wrap"><div class="home-emu-note" data-progress-text>' + esc(modProg.message || 'Installing module...') + '</div>' + progressBarHtml(modProg.percent || 0) + '</div></div>' : '') +
                 '<div class="home-acc-row"><span class="home-acc-k">Emulator</span><span class="home-acc-v"><span class="' + emuCls + '" title="' + esc((emuCfg && emuCfg.message) || '') + '">' + esc(emuText) + '</span>' +
@@ -6293,6 +6294,9 @@
         homeCheckUpdates();
       } else if (act === 'check-emulator') {
         homeCheckEmulator();
+      } else if (act === 'repair-module') {
+        toast('Updater', 'Re-downloading signed Module.dll and verifying...');
+        moduleInstallHost(false);
       } else if (act === 'install-update') {
         homeInstallUpdate();
       } else if (act === 'emu-install') {
