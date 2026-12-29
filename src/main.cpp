@@ -3755,6 +3755,14 @@ bool EmulatorReadyForAttach()
     return !FormaModulePath().empty();
 }
 
+bool LaunchModeIsInjector()
+{
+    std::string raw;
+    if (ReadFileText(LocalAppData() / L"Forma" / L"launch-mode.txt", raw))
+        return LowerAsciiCopy(TrimAsciiCopy(raw)) == "injector";
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // Roblox Player reinstall (latest Windows version from WEAO)
 // ---------------------------------------------------------------------------
@@ -4820,7 +4828,7 @@ void HandleWebMessage(const std::string& raw)
                 pid = pids.front();
             }
             EmulatorTick();
-            if (!EmulatorReadyForAttach())
+            if (!LaunchModeIsInjector() && !EmulatorReadyForAttach())
             {
                 std::string message;
                 {
@@ -5032,6 +5040,41 @@ void HandleWebMessage(const std::string& raw)
         out["id"] = id;
         out["ok"] = true;
         PostJsonToWeb(out);
+    }
+    else if (type == "settings:launch-mode")
+    {
+        const int id = msg.value("id", 0);
+        const std::string requested = msg.value("mode", std::string{});
+        bool ok = true;
+        std::string error;
+        if (!requested.empty())
+        {
+            const std::string normalized = LowerAsciiCopy(TrimAsciiCopy(requested));
+            if (normalized != "emulator" && normalized != "injector")
+            {
+                ok = false;
+                error = "Launch mode must be emulator or injector";
+            }
+            else
+            {
+                std::error_code ec;
+                fs::create_directories(LocalAppData() / L"Forma", ec);
+                ok = WriteFileText(LocalAppData() / L"Forma" / L"launch-mode.txt", normalized);
+                if (!ok)
+                    error = "Could not save launch mode";
+            }
+        }
+        std::string mode = "emulator";
+        {
+            std::string raw;
+            if (ReadFileText(LocalAppData() / L"Forma" / L"launch-mode.txt", raw))
+            {
+                const std::string lower = LowerAsciiCopy(TrimAsciiCopy(raw));
+                if (lower == "injector")
+                    mode = "injector";
+            }
+        }
+        PostJsonToWeb(json{{"type", "launchMode"}, {"id", id}, {"ok", ok}, {"error", error}, {"mode", mode}});
     }
     else if (type == "roblox:versions")
     {

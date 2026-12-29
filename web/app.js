@@ -102,6 +102,7 @@
       blurBg: true,
       blurRadius: 4,
       blurVersion: 2,
+      launchMode: 'emulator',
     },
     toggleKey: 'Insert',
     listeningKey: false,
@@ -598,6 +599,14 @@
       if (data.ok) toast('Emulator', 'Launching Roblox...', 'success');
       else toast('Emulator', data.error || 'Could not launch Roblox', 'error');
       integ.launching = false;
+      updateLaunchUI();
+      post({ type: 'procs', id: 0 });
+      return;
+    }
+    if (data.type === 'injectResult') {
+      integ.launching = false;
+      if (data.ok) toast('Injector', data.already ? 'Forma is already injected' : 'Injected Module.dll', 'success');
+      else toast('Injector', data.message || 'Could not inject', 'error');
       updateLaunchUI();
       post({ type: 'procs', id: 0 });
       return;
@@ -1121,7 +1130,8 @@
 
   function onLaunchClick() {
     if (!host || integ.launching) return;
-    if (!emulatorAttachAllowed()) {
+    const injectorMode = state.settings.launchMode === 'injector';
+    if (!injectorMode && !emulatorAttachAllowed()) {
       openSetupModal('pick');
       const warn = emulatorInstallWarning();
       if (warn) toast('Emulator', warn, 'error');
@@ -1130,15 +1140,27 @@
     integ.launching = true;
     updateLaunchUI();
     rpc('emulator:launch-roblox', {}, 15000).then((res) => {
-      integ.launching = false;
-      if (res && !res.ok) toast('Emulator', res.error || 'Could not launch Roblox', 'error');
-      updateLaunchUI();
+      if (res && !res.ok) {
+        integ.launching = false;
+        toast('Emulator', res.error || 'Could not launch Roblox', 'error');
+        updateLaunchUI();
+        return;
+      }
+      if (!injectorMode) {
+        integ.launching = false;
+        updateLaunchUI();
+        return;
+      }
+      setTimeout(() => {
+        post({ type: 'inject', pid: 0 });
+        setTimeout(() => { if (integ.launching) { integ.launching = false; updateLaunchUI(); } }, 12000);
+      }, 2500);
     }).catch((e) => {
       integ.launching = false;
       toast('Emulator', (e && e.message) || 'Could not launch Roblox', 'error');
       updateLaunchUI();
     });
-    setTimeout(() => { if (integ.launching) { integ.launching = false; updateLaunchUI(); } }, 6000);
+    setTimeout(() => { if (integ.launching) { integ.launching = false; updateLaunchUI(); } }, 20000);
   }
 
   function initIntegration() {
@@ -2382,6 +2404,13 @@
         infoRow('MCP connection', mcpUp ? "Copy the 'claude mcp add' command (contains your access token)" : 'Turn on the MCP server first',
           '<button class="browser-btn" data-action="mcp-copy"' + (mcpUp ? '' : ' disabled') + '>Copy command</button>') +
         toggleRow('logs', 'Diagnostic logs', 'Write diagnostic logs to disk') +
+        '</div>' +
+        '<div class="section-label">LAUNCH</div><div class="settings-card">' +
+        infoRow('Launch mode', state.settings.launchMode === 'injector'
+          ? 'Injector — launch stock Roblox and inject Module.dll'
+          : 'Emulator — launch Roblox through the Forma emulator',
+          '<button class="chip-btn' + (state.settings.launchMode !== 'injector' ? ' primary' : '') + '" data-action="launch-mode" data-mode="emulator">Emulator</button>' +
+          '<button class="chip-btn' + (state.settings.launchMode === 'injector' ? ' primary' : '') + '" data-action="launch-mode" data-mode="injector">Injector</button>') +
         '</div>';
     } else if (tab.id === 'appearance') {
       const themes = window.FormaThemes ? window.FormaThemes.list() : [];
@@ -2871,6 +2900,19 @@
     if (action === 'toggle-key') {
       state.listeningKey = true;
       renderSettingsContent();
+      return;
+    }
+    if (action === 'launch-mode') {
+      const mode = el && el.dataset && el.dataset.mode === 'injector' ? 'injector' : 'emulator';
+      state.settings.launchMode = mode;
+      persistSoon();
+      if (host) {
+        rpc('settings:launch-mode', { mode }, 8000).then((res) => {
+          if (res && res.ok === false) toast('Launch', res.error || 'Could not save launch mode', 'error');
+        }).catch(() => {});
+      }
+      renderSettingsContent();
+      updateLaunchUI();
       return;
     }
     if (action === 'mcp-copy') {
