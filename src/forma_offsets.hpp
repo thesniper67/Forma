@@ -4,17 +4,17 @@
 // username / UserId / PlaceId directly from RobloxPlayerBeta.exe without
 // injecting Forma Module.dll.
 //
-// Source: FormaModule client offsets + vexor.wtf dump for
-// version-c1f9d027352b4852 (0.751.0.7511602) - only the values needed for the
+// Source: FormaModule client offsets + Credoxy 3.8.9 dump for
+// version-dad5a61e875c45b3 (0.751.0.7511608) - only the values needed for the
 // external LocalPlayer finder are kept here.
 #include <cstdint>
 
 namespace FormaOffsets
 {
-inline constexpr const char* ClientVersion = "version-c1f9d027352b4852";
+inline constexpr const char* ClientVersion = "version-dad5a61e875c45b3";
 
 // FakeDataModel pointer RVA inside RobloxPlayerBeta.exe
-inline constexpr uintptr_t FakeDataModelPointer = 0x940D350;
+inline constexpr uintptr_t FakeDataModelPointer = 0x940F410;
 inline constexpr uintptr_t FakeDataModelToDataModel = 0x1F8;
 
 namespace DataModel
