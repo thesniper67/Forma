@@ -3507,6 +3507,20 @@ struct EmulatorUpdateInfo
     std::string error;
 };
 
+// Keeps the installed emulator DLL in step with the newest release. Non-forced:
+// a no-op when the release marker already matches, downloads only on a new tag.
+void EnsureEmulatorCurrent()
+{
+    if (HasRunningRobloxProcess())
+        return;
+    const fs::path target = FindRobloxInstallTargetFolder();
+    if (target.empty())
+        return;
+    std::string message;
+    std::string error;
+    DownloadEmulatorDllForFolder(target, message, error, false);
+}
+
 // Compares the local emulator DLL against the release selected for the active
 // Roblox version folder (prefers the release matching version-xxxx). Falls back
 // to a SHA-256 comparison when the release marker file is missing or stale.
@@ -5561,6 +5575,7 @@ void HandleWebMessage(const std::string& raw)
         }
         const std::string jobId = msg.value("jobId", std::string{});
         std::thread([id, ids, placeId, jobId]() {
+            EnsureEmulatorCurrent();
             std::vector<std::string> launched;
             std::vector<std::string> failed;
             std::string error;
@@ -5588,6 +5603,7 @@ void HandleWebMessage(const std::string& raw)
         }
         const std::string jobId = msg.value("jobId", std::string{});
         std::thread([id, accountId, placeId, jobId]() {
+            EnsureEmulatorCurrent();
             std::string launchedAs;
             std::string error;
             const bool ok = LaunchRobloxGame(accountId, placeId, jobId, launchedAs, error);
@@ -6104,6 +6120,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     // RobloxPlayerBeta.dll emulator before the UI starts polling.
     FormaModulePath();
     EmulatorTick();
+    std::thread([]() { EnsureEmulatorCurrent(); }).detach();
     InitializeWebView();
 
     MSG msg{};
